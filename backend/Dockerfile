@@ -2,6 +2,10 @@ FROM python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd584
 
 WORKDIR /build
 
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt .
 
 RUN --mount=type=cache,target=/root/.cache/pip \
