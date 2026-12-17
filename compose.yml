@@ -1,0 +1,56 @@
+services:
+  localstack:
+    image: localstack/localstack
+    container_name: frostgrid-localstack
+    restart: unless-stopped
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=dynamodb,sns,sqs,events,lambda,apigateway,iam,logs
+      - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN:?LocalStack auth token is required}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - frostgrid-network
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: frostgrid-backend
+    restart: unless-stopped
+    environment:
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://localstack:4566
+    networks:
+      - frostgrid-network
+    depends_on:
+      localstack:
+        condition: service_healthy
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frostgrid-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - frostgrid-network
+    depends_on:
+      localstack:
+        condition: service_healthy
+
+networks:
+  frostgrid-network:
+    driver: bridge

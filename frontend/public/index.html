@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+  <title>FrostGrid — Relief Operations</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #fff;
+      --ink: #172033;
+      --muted: #8992a5;
+      --line: #e9edf4;
+      --nav: #111a2b;
+      --cyan: #53c7d7;
+      --blue: #4f7df3;
+      --green: #31b88b;
+      --amber: #e7a74b;
+      --violet: #9b82e8;
+      --shadow: 0 12px 35px rgba(29,44,75,.045);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell { min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 246px;
+      background: var(--nav);
+      color: #fff;
+      padding: 27px 17px 16px;
+      display: flex;
+      flex-direction: column;
+      z-index: 5;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: #fff;
+      text-decoration: none;
+      font: 800 19px Manrope, sans-serif;
+      letter-spacing: -.8px;
+      padding: 0 9px 29px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(145deg,#75e0e2,#4388e8);
+      display: grid;
+      place-items: center;
+      color: #10233b;
+      font-size: 20px;
+      box-shadow: 0 5px 18px #50c9d555;
+    }
+
+    .brand-light { color: #9aa9c0; }
+
+    .brand small {
+      display: block;
+      font: 600 8px 'DM Sans';
+      letter-spacing: 1.65px;
+      color: #77859c;
+      margin-top: 3px;
+    }
+
+    .workspace {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #1c2940;
+      border: 1px solid #2b3850;
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 28px;
+    }
+
+    .workspace-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #5bd5ad;
+      box-shadow: 0 0 0 4px #5bd5ad20;
+    }
+
+    .workspace span:nth-child(2) {
+      display: grid;
+      gap: 3px;
+    }
+
+    .workspace b { font-size: 11px; }
+    .workspace small { font-size: 10px; color: #8997ad; }
+    .chevron { margin-left: auto; color: #8290a5; }
+
+    .nav-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.45px;
+      color: #65748d;
+      padding: 0 11px 10px;
+    }
+
+    .nav-label-bottom { margin-top: 28px; }
+    .sidebar nav { display: grid; gap: 5px; }
+
+    .nav-item {
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 11px;
+      color: #a9b4c6;
+      text-decoration: none;
+      font-size: 12px;
+      transition: .2s;
+    }
+
+    .nav-item:hover { background: #1d2a40; color: #fff; }
+
+    .nav-item.active {
+      background: linear-gradient(90deg,#263c59,#20344e);
+      color: #fff;
+      box-shadow: inset 2px 0 #64d1d7;
+    }
+
+    .nav-icon {
+      width: 17px;
+      text-align: center;
+      font-size: 16px;
+      color: #8d9cb2;
+    }
+
+    .active .nav-icon { color: #72dce0; }
+    .nav-item kbd { margin-left: auto; font-size: 9px; color: #8492a8; }
+
+    .nav-count {
+      margin-left: auto;
+      border-radius: 20px;
+      background: #334966;
+      color: #a9e6e6;
+      padding: 2px 7px;
+      font-size: 10px;
+    }
+
+    .sidebar-bottom { margin-top: auto; }
+
+    .help-card {
+      border: 1px solid #2b3a52;
+      background: linear-gradient(145deg,#1b2a41,#172337);
+      border-radius: 11px;
+      padding: 14px;
+      margin-bottom: 17px;
+    }
+
+    .help-icon { color: #6dd6d6; font-size: 19px; margin-bottom: 9px; }
+    .help-card b { font-size: 11px; }
+
+    .help-card p {
+      font-size: 10px;
+      line-height: 1.6;
+      color: #9ba8bc;
+      margin: 6px 0 10px;
+    }
+
+    .help-card a {
+      color: #78d9dc;
+      font-size: 10px;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .help-card a span { margin-left: 5px; }
+
+    .profile {
+      border-top: 1px solid #29364b;
+      padding: 16px 3px 0;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .avatar, .top-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(145deg,#d4a98b,#805e79);
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .profile span:nth-child(2) { display: grid; gap: 4px; }
+    .profile b { font-size: 10px; }
+    .profile small { font-size: 9px; color: #8190a6; }
+    .more { margin-left: auto; color: #8997ab; font-size: 20px; }
+
+    .main { margin-left: 246px; min-height: 100vh; }
+
+    .topbar {
+      height: 65px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 39px;
+    }
+
+    .breadcrumbs {
+      display: flex;
+      gap: 11px;
+      color: #a1a9b8;
+      font-size: 11px;
+    }
+
+    .breadcrumbs i { font-style: normal; color: #d0d5df; }
+    .breadcrumbs b { color: #354057; font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 20px; }
+
+    .live-pill {
+      font-size: 9px;
+      letter-spacing: .7px;
+      color: #4c9e88;
+      background: #effaf6;
+      border: 1px solid #d9f2e9;
+      padding: 7px 10px;
+      border-radius: 20px;
+      font-weight: 700;
+    }
+
+    .live-pill span, .updated i, .banner-status i {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: #39c69a;
+      border-radius: 50%;
+      margin-right: 5px;
+      box-shadow: 0 0 0 3px #39c69a20;
+    }
+
+    .icon-btn {
+      position: relative;
+      border: 0;
+      background: none;
+      color: #7e899c;
+      font-size: 18px;
+    }
+
+    .notification-dot {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ee8b7c;
+      top: 2px;
+      right: 1px;
+    }
+
+    .top-avatar { width: 28px; height: 28px; }
+
+    .content {
+      max-width: 1510px;
+      margin: auto;
+      padding: 34px 39px 20px;
+    }
+
+    .page-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 23px;
+    }
+
+    .eyebrow {
+      font-size: 9px;
+      letter-spacing: 1.35px;
+      color: #8d98aa;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .eyebrow-line { width: 17px; height: 1px; background: #68cbd2; }
+
+    .page-heading h1 {
+      font: 700 27px Manrope, sans-serif;
+      letter-spacing: -1.15px;
+      margin: 10px 0 5px;
+    }
+
+    .page-heading h1 em { font-style: normal; color: #4d9ba9; }
+    .subtitle { margin: 0; color: #8b95a7; font-size: 12px; }
+    .heading-actions { display: flex; gap: 9px; }
+
+    .btn {
+      border-radius: 7px;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      transition: .2s;
+    }
+
+    .btn-primary {
+      background: #263e5c;
+      color: #fff;
+      box-shadow: 0 5px 12px #263e5c20;
+    }
+
+    .btn-primary:hover {
+      background: #34577d;
+      transform: translateY(-1px);
+    }
+
+    .btn-quiet { background: #fff; border-color: #e6eaf1; color: #69758a; }
+
+    .banner {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 14px 17px;
+      border-radius: 9px;
+      background: linear-gradient(100deg,#eaf8f7,#f2f9fb);
+      border: 1px solid #dcefed;
+      margin-bottom: 28px;
+    }
+
+    .banner-symbol {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: #d6f0ed;
+      color: #319e9b;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+
+    .banner b { font-size: 11px; color: #285b61; }
+    .banner p { margin: 4px 0 0; font-size: 10px; color: #739399; }
+
+    .banner-status {
+      margin-left: auto;
+      font-size: 8px;
+      letter-spacing: .8px;
+      font-weight: 700;
+      color: #4a9d8b;
+    }
+
+    .banner-status i { margin: 0 0 0 6px; }
+
+    .section-head, .panel-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-head { margin-bottom: 12px; }
+
+    .section-head h2, .panel-heading h3 {
+      font: 700 14px Manrope, sans-serif;
+      margin: 0;
+      letter-spacing: -.2px;
+    }
+
+    .section-head p, .panel-heading p {
+      font-size: 10px;
+      color: #9aa3b2;
+      margin: 4px 0 0;
+    }
+
+    .updated { font-size: 8px; letter-spacing: .7px; color: #9aa4b3; }
+    .updated i { width: 5px; height: 5px; margin-left: 4px; margin-right: 0; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4,1fr);
+      gap: 13px;
+      margin-bottom: 22px;
+    }
+
+    .metric-card, .panel {
+      background: var(--surface);
+      border: 1px solid #edf0f5;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric-card {
+      position: relative;
+      padding: 16px 17px 13px;
+      min-height: 137px;
+      overflow: hidden;
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #8993a4;
+      font-size: 10px;
+    }
+
+    .metric-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    .cyan { background: #e9f8fa; color: #47afbd; }
+    .violet { background: #f1edfc; color: #957ce0; }
+    .amber { background: #fff5e7; color: #dfa449; }
+    .green { background: #e9f8f1; color: #42b78e; }
+
+    .metric-value {
+      font: 700 26px Manrope, sans-serif;
+      letter-spacing: -1px;
+      margin-top: 9px;
+      color: #1d2b42;
+    }
+
+    .unit { font-size: 15px; color: #718099; margin-left: 2px; }
+
+    .metric-foot {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      color: #a2aab7;
+      font-size: 9px;
+      margin-top: 5px;
+    }
+
+    .trend { font-size: 9px; font-weight: 700; }
+    .trend.up { color: #35ad88; }
+    .trend.neutral { color: #8d81ca; }
+    .trend.warn { color: #d99c45; }
+
+    .sparkline {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 45%;
+      height: 38px;
+      opacity: .8;
+    }
+
+    .sparkline svg { width: 100%; height: 100%; overflow: visible; }
+    .sparkline path { fill: none; stroke: #68cbd2; stroke-width: 2; }
+
+    .progress-track {
+      height: 4px;
+      background: #f0f2f6;
+      border-radius: 10px;
+      margin-top: 15px;
+      overflow: hidden;
+    }
+
+    .progress-track span {
+      display: block;
+      height: 100%;
+      border-radius: 10px;
+      background: #a38ae7;
+    }
+
+    .green-track span { background: #4bc49b; }
+
+    .mini-bars {
+      display: flex;
+      align-items: end;
+      gap: 4px;
+      height: 18px;
+      margin-top: 8px;
+    }
+
+    .mini-bars i {
+      width: 5px;
+      border-radius: 3px 3px 0 0;
+      background: #f3d7aa;
+      height: 40%;
+    }
+
+    .mini-bars i:nth-child(3n) { height: 85%; }
+    .mini-bars i:nth-child(4n) { height: 62%; }
+    .mini-bars i:nth-child(5n) { height: 100%; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .panel { padding: 18px 19px; }
+    .panel-heading { margin-bottom: 16px; }
+
+    .text-link {
+      border: 0;
+      background: none;
+      color: #4c9eaa;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .more-btn {
+      border: 0;
+      background: none;
+      color: #8994a5;
+      font-size: 19px;
+    }
+
+    .resource-list { display: grid; }
+
+    .resource-row {
+      display: grid;
+      grid-template-columns: 31px minmax(110px,1fr) minmax(100px,1.15fr) 75px;
+      gap: 11px;
+      align-items: center;
+      padding: 11px 0;
+      border-top: 1px solid #f0f2f6;
+    }
+
+    .resource-row:first-child { border-top: 0; }
+
+    .resource-symbol {
+      height: 29px;
+      width: 29px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    .blanket { background: #eaf4ff; color: #6397d9; }
+    .food { background: #fff4e8; color: #d69a50; }
+    .water { background: #e8f8fb; color: #49aebe; }
+    .medical { background: #fceeee; color: #d77c80; }
+    .hygiene { background: #f2edfc; color: #9b84d5; }
+
+    .resource-info, .resource-qty { display: grid; gap: 4px; }
+    .resource-info b { font-size: 10px; }
+
+    .resource-info small, .resource-qty small {
+      font-size: 9px;
+      color: #a1a9b7;
+    }
+
+    .resource-bar > div {
+      height: 5px;
+      background: #f0f2f6;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .resource-bar > div span {
+      display: block;
+      height: 100%;
+      border-radius: 10px;
+      background: linear-gradient(90deg,#65cbd2,#6b9de8);
+    }
+
+    .resource-bar small {
+      display: block;
+      color: #9ca6b5;
+      font-size: 8px;
+      margin-top: 5px;
+    }
+
+    .resource-qty { text-align: right; }
+    .resource-qty b { font: 700 12px Manrope; color: #334057; }
+
+    .activity-panel { padding-bottom: 0; }
+    .timeline { position: relative; }
+
+    .timeline:before {
+      content: '';
+      position: absolute;
+      left: 14px;
+      top: 15px;
+      bottom: 19px;
+      width: 1px;
+      background: #edf0f5;
+    }
+
+    .timeline-item {
+      position: relative;
+      display: flex;
+      gap: 11px;
+      padding: 0 0 18px;
+    }
+
+    .timeline-icon {
+      flex: 0 0 29px;
+      height: 29px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      z-index: 1;
+    }
+
+    .purple { background: #f1edfc; color: #9278dc; }
+    .blue { background: #eaf3ff; color: #6398dd; }
+    .amber-bg { background: #fff5e8; color: #d9a14e; }
+    .green-bg { background: #eaf8f2; color: #40b78e; }
+
+    .timeline-item > div:last-child { padding-top: 1px; }
+    .timeline-item b { font-size: 10px; }
+
+    .timeline-item p {
+      font-size: 9px;
+      color: #8792a4;
+      margin: 4px 0;
+    }
+
+    .timeline-item strong { color: #526078; }
+    .timeline-item small { font-size: 8px; color: #a2aab7; }
+    .activity-id { color: #6c9ea9; }
+
+    .activity-footer {
+      width: 100%;
+      border: 0;
+      border-top: 1px solid #eff1f5;
+      background: #fff;
+      padding: 13px 0;
+      color: #4b9da9;
+      font-size: 10px;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .activity-footer span { float: right; }
+    .requests-panel { padding-bottom: 6px; }
+    .table-wrap { overflow: auto; }
+
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+
+    th {
+      text-align: left;
+      font-size: 8px;
+      letter-spacing: .8px;
+      color: #a2aab7;
+      font-weight: 700;
+      padding: 10px 9px;
+      border-bottom: 1px solid #edf0f5;
+    }
+
+    td {
+      padding: 12px 9px;
+      border-bottom: 1px solid #f1f3f7;
+      font-size: 9px;
+      color: #667287;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    td:first-child { display: grid; gap: 4px; }
+    .req-id { color: #4c91a0; font-size: 9px; }
+    td small { color: #a2aab7; font-size: 8px; }
+
+    .centre-cell {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #46536a;
+    }
+
+    .centre-avatar {
+      width: 23px;
+      height: 23px;
+      border-radius: 7px;
+      background: #eaf3ff;
+      color: #6193d4;
+      display: grid;
+      place-items: center;
+      font-size: 8px;
+      font-weight: 700;
+    }
+
+    .centre-avatar.orange { background: #fff2e6; color: #d49a52; }
+    .centre-avatar.blue { background: #eaf8fa; color: #4eabb8; }
+
+    .status {
+      border-radius: 20px;
+      padding: 5px 8px;
+      font-size: 8px;
+      font-weight: 700;
+    }
+
+    .status.complete { background: #eaf8f2; color: #36a77f; }
+    .status.pending { background: #fff5e7; color: #d59a43; }
+    .status.partial { background: #f0edfc; color: #8c78d0; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      padding: 19px 2px 0;
+      color: #a7afbc;
+      font-size: 8px;
+      letter-spacing: .65px;
+    }
+
+    .footer b { color: #6f9fa7; }
+    .footer span:last-child { letter-spacing: 0; }
+    .footer i { font-style: normal; color: #56bfc4; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #101a2d88;
+      backdrop-filter: blur(5px);
+      z-index: 20;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(490px,100%);
+      background: #fff;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 25px 90px #101a2d55;
+      animation: rise .2s ease;
+    }
+
+    @keyframes rise {
+      from { transform: translateY(8px); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+
+    .modal-head { display: flex; justify-content: space-between; margin-bottom: 22px; }
+
+    .modal h2 {
+      font: 700 20px Manrope;
+      margin: 8px 0 4px;
+    }
+
+    .modal-head p { color: #909aaa; font-size: 11px; margin: 0; }
+
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      background: #f3f5f8;
+      border-radius: 8px;
+      font-size: 20px;
+      color: #788398;
+    }
+
+    .modal form { display: grid; gap: 15px; }
+
+    .modal label {
+      display: grid;
+      gap: 7px;
+      color: #526078;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .modal input, .modal select {
+      height: 39px;
+      border: 1px solid #e5eaf1;
+      border-radius: 7px;
+      padding: 0 11px;
+      color: #344057;
+      background: #fff;
+      outline: none;
+    }
+
+    .modal input:focus, .modal select:focus {
+      border-color: #72cbd0;
+      box-shadow: 0 0 0 3px #72cbd020;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 5px;
+    }
+
+    .form-note { font-size: 9px; color: #a0a9b6; margin: 0; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 25px;
+      background: #1b2d43;
+      color: #fff;
+      border-radius: 9px;
+      padding: 12px 17px;
+      box-shadow: 0 10px 30px #17263d33;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: .25s;
+      pointer-events: none;
+      z-index: 30;
+      font-size: 11px;
+    }
+
+    .toast.show { opacity: 1; transform: none; }
+    .empty-state { padding: 28px; text-align: center; color: #8c97a8; font-size: 11px; }
+
+    @media(max-width:1150px) {
+      .sidebar { width: 215px; }
+      .main { margin-left: 215px; }
+      .content { padding: 28px 25px; }
+      .topbar { padding: 0 25px; }
+      .metrics-grid { grid-template-columns: repeat(2,1fr); }
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+
+    @media(max-width:760px) {
+      .sidebar { width: 65px; padding: 20px 9px; }
+      .brand { padding: 0 6px 28px; }
+      .brand>span:last-child,
+      .workspace,
+      .nav-label,
+      .nav-item:not(.active),
+      .nav-item kbd,
+      .nav-count,
+      .sidebar-bottom { display: none; }
+
+      .nav-item { justify-content: center; padding: 0; }
+      .nav-icon { font-size: 18px; }
+      .main { margin-left: 65px; }
+      .topbar { padding: 0 15px; }
+      .content { padding: 24px 14px; }
+
+      .page-heading {
+        align-items: flex-start;
+        gap: 15px;
+        flex-direction: column;
+      }
+
+      .page-heading h1 { font-size: 23px; }
+      .heading-actions { width: 100%; }
+      .heading-actions .btn { flex: 1; }
+      .banner-status { display: none; }
+      .metrics-grid { gap: 8px; }
+      .metric-card { padding: 12px; min-height: 125px; }
+      .metric-value { font-size: 22px; }
+
+      .resource-row {
+        grid-template-columns: 30px 1fr 75px;
+        gap: 8px;
+      }
+
+      .resource-bar { display: none; }
+      .dashboard-grid { gap: 10px; }
+      .panel { padding: 14px; }
+      .top-actions { gap: 10px; }
+      .live-pill { font-size: 7px; }
+      .footer { font-size: 7px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+
+    <aside class="sidebar">
+      <a class="brand" href="#overview">
+        <span class="brand-mark">F</span>
+        <span>frost<span class="brand-light">grid</span>
+          <small>RELIEF OPERATIONS</small>
+        </span>
+      </a>
+
+      <div class="workspace">
+        <span class="workspace-dot"></span>
+        <span>
+          <b>Winter Response</b>
+          <small>Central coordination</small>
+        </span>
+        <span class="chevron">⌄</span>
+      </div>
+
+      <div class="nav-label">WORKSPACE</div>
+      <nav>
+        <a class="nav-item active" href="#overview" data-page="overview">
+          <span class="nav-icon">▦</span> Overview
+        </a>
+        <a class="nav-item" href="#inventory" data-page="inventory">
+          <span class="nav-icon">▤</span> Inventory
+        </a>
+        <a class="nav-item" href="#requests" data-page="requests">
+          <span class="nav-icon">⇄</span> Allocation requests
+          <span class="nav-count">12</span>
+        </a>
+        <a class="nav-item" href="#activity" data-page="activity">
+          <span class="nav-icon">◷</span> Activity
+        </a>
+      </nav>
+
+      <div class="nav-label nav-label-bottom">MANAGEMENT</div>
+      <nav>
+        <a class="nav-item" href="#centres" data-page="centres">
+          <span class="nav-icon">⌖</span> Relief centres
+        </a>
+        <a class="nav-item" href="#reports" data-page="reports">
+          <span class="nav-icon">▥</span> Reports
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <div class="help-icon">✳</div>
+          <b>Need a hand?</b>
+          <p>Explore the operations guide and learn how allocations work.</p>
+          <a href="#guide">Open guide <span>↗</span></a>
+        </div>
+
+        <div class="profile">
+          <div class="avatar">YO</div>
+          <span>
+            <b>Operations Admin</b>
+            <small>System administrator</small>
+          </span>
+          <span class="more">···</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumbs">
+          <span>Workspace</span>
+          <i>/</i>
+          <b id="crumb">Overview</b>
+        </div>
+
+        <div class="top-actions">
+          <div class="live-pill"><span></span> SYSTEM OPERATIONAL</div>
+          <button class="icon-btn" aria-label="Notifications">
+            ♧<i class="notification-dot"></i>
+          </button>
+          <div class="top-avatar">YO</div>
+        </div>
+      </header>
+
+      <section class="content" id="page-content">
+
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">
+              <span class="eyebrow-line"></span>
+              THURSDAY, DECEMBER 17, 2026
+            </div>
+            <h1>Good afternoon, <em>Operations.</em></h1>
+            <p class="subtitle">Here's what's happening across your relief network today.</p>
+          </div>
+
+          <div class="heading-actions">
+            <button class="btn btn-quiet" id="refresh-btn">↻ <span>Refresh data</span></button>
+            <button class="btn btn-primary" id="new-request-btn">
+              <span>＋</span> New allocation request
+            </button>
+          </div>
+        </div>
+
+        <div class="banner">
+          <div class="banner-symbol">✦</div>
+          <div>
+            <b>Winter response network is active</b>
+            <p>All core services are reporting healthy. Resource allocation is running normally.</p>
+          </div>
+          <span class="banner-status">ALL SYSTEMS GO <i></i></span>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2>Network at a glance</h2>
+            <p>Live resource position across the response network</p>
+          </div>
+          <span class="updated">UPDATED JUST NOW <i></i></span>
+        </div>
+
+        <div class="metrics-grid">
+
+          <article class="metric-card">
+            <div class="metric-top">
+              <span>Total available units</span>
+              <span class="metric-icon cyan">▤</span>
+            </div>
+            <div class="metric-value" id="available-total">2,610</div>
+            <div class="metric-foot">
+              <span class="trend up">↗ 8.4%</span>
+              <span>vs. previous update</span>
+            </div>
+            <div class="sparkline">
+              <svg viewBox="0 0 180 38" preserveAspectRatio="none">
+                <path d="M0 30 C18 27 19 18 35 22 S57 29 71 16 S92 19 108 11 S130 19 144 8 S163 12 180 3"/>
+              </svg>
+            </div>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-top">
+              <span>Units reserved</span>
+              <span class="metric-icon violet">◈</span>
+            </div>
+            <div class="metric-value" id="reserved-total">340</div>
+            <div class="metric-foot">
+              <span class="trend neutral">● 13.0%</span>
+              <span>of total stock</span>
+            </div>
+            <div class="progress-track"><span style="width:13%"></span></div>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-top">
+              <span>Open requests</span>
+              <span class="metric-icon amber">⇄</span>
+            </div>
+            <div class="metric-value" id="open-requests">12</div>
+            <div class="metric-foot">
+              <span class="trend warn">4 need attention</span>
+              <span>across 6 centres</span>
+            </div>
+            <div class="mini-bars">
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-top">
+              <span>Fulfilment rate</span>
+              <span class="metric-icon green">✓</span>
+            </div>
+            <div class="metric-value">86.4<span class="unit">%</span></div>
+            <div class="metric-foot">
+              <span class="trend up">↗ 3.2%</span>
+              <span>this response cycle</span>
+            </div>
+            <div class="progress-track green-track">
+              <span style="width:86.4%"></span>
+            </div>
+          </article>
+
+        </div>
+
+        <div class="dashboard-grid">
+
+          <section class="panel inventory-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Resource availability</h3>
+                <p>Current stock position by resource category</p>
+              </div>
+              <button class="text-link" data-goto="inventory">View inventory ↗</button>
+            </div>
+
+            <div class="resource-list" id="resource-list">
+
+              <div class="resource-row">
+                <div class="resource-symbol blanket">▧</div>
+                <div class="resource-info">
+                  <b>Blankets</b>
+                  <small>Thermal &amp; emergency</small>
+                </div>
+                <div class="resource-bar">
+                  <div><span style="width:72%"></span></div>
+                  <small>72% available</small>
+                </div>
+                <div class="resource-qty">
+                  <b>360</b>
+                  <small>of 500 units</small>
+                </div>
+              </div>
+
+              <div class="resource-row">
+                <div class="resource-symbol food">✣</div>
+                <div class="resource-info">
+                  <b>Food kits</b>
+                  <small>7-day essential packs</small>
+                </div>
+                <div class="resource-bar">
+                  <div><span style="width:64%"></span></div>
+                  <small>64% available</small>
+                </div>
+                <div class="resource-qty">
+                  <b>544</b>
+                  <small>of 850 units</small>
+                </div>
+              </div>
+
+              <div class="resource-row">
+                <div class="resource-symbol water">◉</div>
+                <div class="resource-info">
+                  <b>Water cases</b>
+                  <small>Drinking water · 12 pack</small>
+                </div>
+                <div class="resource-bar">
+                  <div><span style="width:83%"></span></div>
+                  <small>83% available</small>
+                </div>
+                <div class="resource-qty">
+                  <b>996</b>
+                  <small>of 1,200 units</small>
+                </div>
+              </div>
+
+              <div class="resource-row">
+                <div class="resource-symbol medical">✚</div>
+                <div class="resource-info">
+                  <b>Medical kits</b>
+                  <small>First aid essentials</small>
+                </div>
+                <div class="resource-bar">
+                  <div><span style="width:56%"></span></div>
+                  <small>56% available</small>
+                </div>
+                <div class="resource-qty">
+                  <b>90</b>
+                  <small>of 160 units</small>
+                </div>
+              </div>
+
+              <div class="resource-row">
+                <div class="resource-symbol hygiene">✧</div>
+                <div class="resource-info">
+                  <b>Hygiene kits</b>
+                  <small>Personal care essentials</small>
+                </div>
+                <div class="resource-bar">
+                  <div><span style="width:74%"></span></div>
+                  <small>74% available</small>
+                </div>
+                <div class="resource-qty">
+                  <b>310</b>
+                  <small>of 420 units</small>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <section class="panel activity-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Recent activity</h3>
+                <p>Latest network movements</p>
+              </div>
+              <button class="more-btn">···</button>
+            </div>
+
+            <div class="timeline" id="activity-list">
+
+              <div class="timeline-item">
+                <div class="timeline-icon purple">⇄</div>
+                <div>
+                  <b>Allocation completed</b>
+                  <p>North Ridge Centre received <strong>80 blankets</strong></p>
+                  <small>12 minutes ago · <span class="activity-id">REQ-1048</span></small>
+                </div>
+              </div>
+
+              <div class="timeline-item">
+                <div class="timeline-icon blue">＋</div>
+                <div>
+                  <b>New request submitted</b>
+                  <p>Valley Community Hub requested <strong>120 food kits</strong></p>
+                  <small>38 minutes ago · <span class="activity-id">REQ-1047</span></small>
+                </div>
+              </div>
+
+              <div class="timeline-item">
+                <div class="timeline-icon amber-bg">!</div>
+                <div>
+                  <b>Partial allocation</b>
+                  <p>East Point Shelter received <strong>60 of 100 water cases</strong></p>
+                  <small>1 hour ago · <span class="activity-id">REQ-1046</span></small>
+                </div>
+              </div>
+
+              <div class="timeline-item">
+                <div class="timeline-icon green-bg">↗</div>
+                <div>
+                  <b>Inventory replenished</b>
+                  <p><strong>200 hygiene kits</strong> added to central stock</p>
+                  <small>2 hours ago · INV-0231</small>
+                </div>
+              </div>
+
+            </div>
+
+            <button class="activity-footer" data-goto="activity">
+              View all activity <span>→</span>
+            </button>
+          </section>
+
+        </div>
+
+        <section class="panel requests-panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Allocation requests</h3>
+              <p>Track incoming resource needs and fulfilment</p>
+            </div>
+            <button class="text-link" data-goto="requests">View all requests ↗</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>REQUEST</th>
+                  <th>RELIEF CENTRE</th>
+                  <th>RESOURCE</th>
+                  <th>REQUESTED</th>
+                  <th>ALLOCATED</th>
+                  <th>STATUS</th>
+                  <th></th>
+                </tr>
+              </thead>
+
+              <tbody id="request-table">
+                <tr>
+                  <td>
+                    <b class="req-id">REQ-1048</b>
+                    <small>Today, 14:32</small>
+                  </td>
+                  <td>
+                    <div class="centre-cell">
+                      <span class="centre-avatar">NR</span>
+                      North Ridge Centre
+                    </div>
+                  </td>
+                  <td>Blankets</td>
+                  <td>80 units</td>
+                  <td>80 units</td>
+                  <td><span class="status complete">● Fulfilled</span></td>
+                  <td>···</td>
+                </tr>
+
+                <tr>
+                  <td>
+                    <b class="req-id">REQ-1047</b>
+                    <small>Today, 14:06</small>
+                  </td>
+                  <td>
+                    <div class="centre-cell">
+                      <span class="centre-avatar orange">VC</span>
+                      Valley Community Hub
+                    </div>
+                  </td>
+                  <td>Food kits</td>
+                  <td>120 units</td>
+                  <td>—</td>
+                  <td><span class="status pending">● Pending</span></td>
+                  <td>···</td>
+                </tr>
+
+                <tr>
+                  <td>
+                    <b class="req-id">REQ-1046</b>
+                    <small>Today, 13:44</small>
+                  </td>
+                  <td>
+                    <div class="centre-cell">
+                      <span class="centre-avatar blue">EP</span>
+                      East Point Shelter
+                    </div>
+                  </td>
+                  <td>Water cases</td>
+                  <td>100 units</td>
+                  <td>60 units</td>
+                  <td><span class="status partial">● Partial</span></td>
+                  <td>···</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <span>FROSTGRID <b>v2.0</b> · RELIEF COORDINATION PLATFORM</span>
+          <span>Built for resilient response <i>✳</i></span>
+        </footer>
+
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">RESOURCE COORDINATION</span>
+          <h2>Create allocation request</h2>
+          <p>Submit a resource requirement for a relief centre.</p>
+        </div>
+        <button class="close-btn" id="close-modal">×</button>
+      </div>
+
+      <form id="request-form">
+        <label>
+          Relief centre ID
+          <input name="centre_id" placeholder="e.g. PUNE-01" required maxlength="80">
+        </label>
+
+        <div class="form-row">
+          <label>
+            Resource category
+            <select name="resource_type">
+              <option value="blankets">Blankets</option>
+              <option value="food_kits">Food kits</option>
+              <option value="water_cases">Water cases</option>
+              <option value="medical_kits">Medical kits</option>
+              <option value="hygiene_kits">Hygiene kits</option>
+            </select>
+          </label>
+
+          <label>
+            Quantity required
+            <input name="requested_quantity" type="number" min="1" max="100000" placeholder="120" required>
+          </label>
+        </div>
+
+        <label>
+          Request priority
+          <select name="priority">
+            <option value="standard">Standard</option>
+            <option value="urgent">Urgent</option>
+            <option value="critical">Critical</option>
+          </select>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-quiet" id="cancel-modal">Cancel</button>
+          <button class="btn btn-primary" type="submit">Submit request <span>→</span></button>
+        </div>
+
+        <p class="form-note" id="form-note">
+          Allocation is calculated against the shared central inventory.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
