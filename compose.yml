@@ -22,6 +22,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    image: frostgrid-backend:latest
     container_name: frostgrid-backend
     restart: unless-stopped
     environment:
@@ -41,6 +42,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    image: frostgrid-frontend:latest
     container_name: frostgrid-frontend
     restart: unless-stopped
     ports:
