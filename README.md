@@ -1,96 +1,193 @@
-# FrostGrid — application source (v2)
+# FrostGrid
 
-FrostGrid is a resource coordination platform for a shared relief inventory. It supports inventory visibility, allocation requests, partial fulfilment and asynchronous follow-up processing.
+**Cloud-native relief inventory coordination and allocation platform.**
 
-This archive contains **application/software source only**. It intentionally excludes Dockerfiles, Docker Compose, Terraform, GitHub Actions workflows, cloud deployment manifests and secrets. Those remain your infrastructure/DevOps work.
+FrostGrid is a centralized inventory coordination platform designed to help multiple relief centres request and receive resources from a shared inventory pool.
 
-## Three-tier design
+It addresses a fundamental coordination problem: when multiple relief centres request limited resources simultaneously, how can allocations be processed consistently without allocating more stock than is actually available?
 
-1. **Presentation tier:** `frontend/` — responsive browser-based operations console (dependency-free JavaScript). It starts in demo mode so the interface can be explored without AWS.
-2. **Application tier:** `backend/central_lambda/` and `backend/app/service.py` — HTTP routing, validation, allocation orchestration and event publication.
-3. **Data tier:** `backend/app/repository.py` — DynamoDB persistence, conditional transactions, idempotency and query operations.
+FrostGrid uses a centralized allocation mechanism backed by Amazon DynamoDB to maintain inventory consistency, while asynchronous event processing separates allocation from downstream notifications and background tasks.
 
-The background Lambda consumes SQS messages and marks requests as processed. EventBridge independently routes allocation events to SNS and SQS.
+## The Problem
 
-## Run the frontend
+During relief operations, multiple centres may require the same resources at the same time. Without a centralized inventory system, independent requests can lead to:
 
-Requires Node.js 20+.
+- Inconsistent inventory information.
+- Duplicate or excessive allocations.
+- Conflicting requests for limited resources.
+- Delayed communication about allocation outcomes.
+- Poor visibility into resource availability.
 
-```bash
-cd frontend
-npm ci
-npm run dev
+FrostGrid aims to address these challenges through centralized inventory coordination and controlled resource allocation.
+
+## Core Features
+
+- **Shared inventory visibility:** Relief centres access a common inventory pool.
+- **Allocation requests:** Centres can submit requests for required resources.
+- **Partial allocation:** When requested quantities exceed available stock, the system allocates what is available and records the unfulfilled remainder.
+- **Concurrency-safe allocation:** Conditional writes and DynamoDB transactions protect inventory from over-allocation.
+- **Event-driven processing:** Allocation events are routed independently to notification and background-processing services.
+- **Centralized coordination:** A central application layer manages validation, allocation and inventory updates.
+
+## Architecture
+
+FrostGrid follows a three-tier application design with an event-driven backend architecture.
+
+### 1. Presentation Layer
+- Frontend application.
+- Provides inventory visibility and request submission.
+- Communicates with the backend through API Gateway.
+
+### 2. Application Layer
+- Amazon API Gateway.
+- Central AWS Lambda function.
+- Allocation and validation logic.
+- DynamoDB repository/data-access layer.
+- Background Lambda function.
+
+### 3. Data Layer
+- Amazon DynamoDB.
+- Stores shared inventory and allocation request records.
+
+### Event-Driven Components
+
+- **Amazon EventBridge:** Routes allocation events to independent consumers.
+- **Amazon SNS:** Handles notification distribution.
+- **Amazon SQS:** Queues background-processing messages.
+- **Background Lambda:** Processes messages received from SQS.
+- **AWS IAM:** Controls service permissions through execution roles.
+- **Amazon CloudWatch:** Provides logging, metrics and monitoring.
+
+### Request Lifecycle
+
+1. A relief centre submits an allocation request through the frontend.
+2. API Gateway forwards the request to the Central Coordination Lambda.
+3. The Lambda validates the request and calculates the allocatable quantity.
+4. DynamoDB transactions update inventory and record the allocation.
+5. The Central Lambda publishes an allocation event.
+6. EventBridge routes the event to SNS and SQS.
+7. SNS distributes notifications to subscribers.
+8. SQS triggers the Background Lambda for asynchronous processing.
+
+## Allocation Logic
+
+FrostGrid uses a shared inventory pool.
+
+The allocation calculation is:
+
+`Allocated Quantity = min(Requested Quantity, Available Quantity)`
+
+For example, consider an inventory containing 500 blankets.
+
+| Centre | Requested | Allocated | Unfulfilled |
+|---|---:|---:|---:|
+| Centre A | 120 | 120 | 0 |
+| Centre B | 450 | 380 | 70 |
+
+After both allocations, the available inventory is zero.
+
+The remaining 70 blankets requested by Centre B stay unfulfilled. FrostGrid does not automatically reallocate them when new stock arrives.
+
+DynamoDB conditional operations and transactions are used to ensure that competing requests cannot independently allocate the same available stock.
+
+## Technology Stack
+
+| Area | Technology |
+|---|---|
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Python |
+| Application compute | AWS Lambda |
+| API management | Amazon API Gateway |
+| Database | Amazon DynamoDB |
+| Event routing | Amazon EventBridge |
+| Notifications | Amazon SNS |
+| Message queue | Amazon SQS |
+| Background processing | AWS Lambda |
+| Monitoring | Amazon CloudWatch |
+| Access control | AWS IAM |
+| Local AWS simulation | LocalStack |
+| Containers | Docker, Docker Compose |
+| CI/CD | GitHub Actions |
+| Infrastructure as Code | Terraform (infrastructure implementation maintained separately; to be implemented) |
+
+## Repository Structure
+
+```text
+FrostGrid/
+├── backend/
+│   ├── app/
+│   │   ├── allocation.py
+│   │   ├── config.py
+│   │   ├── errors.py
+│   │   ├── repository.py
+│   │   ├── service.py
+│   │   └── validation.py
+│   ├── central_lambda/
+│   │   └── handler.py
+│   ├── background_lambda/
+│   │   └── handler.py
+│   ├── scripts/
+│   │   ├── provision_localstack.py
+│   │   └── seed_inventory.py
+│   ├── tests/
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   └── .dockerignore
+├── frontend/
+│   ├── public/
+│   │   ├── index.html
+│   │   └── app.js
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── Dockerfile
+│   └── .dockerignore
+├── docs/
+│   ├── api-contract.md
+│   └── architecture.md
+├── compose.yml
+├── .gitignore
+└── README.md
 ```
 
-Open `http://localhost:5173`. The console uses demonstration data by default. To connect it to the API, set `window.FROSTGRID_API_BASE` before `app.js` loads in `frontend/public/index.html`, for example:
 
-```html
-<script>window.FROSTGRID_API_BASE = 'http://localhost:4566/restapis/YOUR_API_ID/_user_request_';</script>
-<script src="/app.js"></script>
-```
+## Testing and CI/CD
 
-The current API adapter expects `/dashboard` and `/requests` endpoints.
+The project uses automated workflows to validate the application and its infrastructure-related configuration.
 
-## Run backend unit tests
+The CI workflow is intended to:
 
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python -m pytest tests/ -v
-```
+- Install backend dependencies.
+- Run Python unit tests.
+- Validate Python syntax.
+- Install frontend dependencies.
+- Build the frontend.
+- Build Docker images.
+- Validate Docker Compose configuration.
+- Scan container images for vulnerabilities.
 
-## LocalStack application bootstrap
+The integration workflow uses LocalStack to provision and verify local AWS resources.
 
-Start your LocalStack service separately, then export local AWS credentials and endpoint:
+## Design Considerations
 
-```bash
-export AWS_ACCESS_KEY_ID=test
-export AWS_SECRET_ACCESS_KEY=test
-export AWS_DEFAULT_REGION=us-east-1
-export AWS_REGION=us-east-1
-export AWS_ENDPOINT_URL=http://localhost:4566
-python scripts/provision_localstack.py
-python scripts/seed_inventory.py
-```
+FrostGrid is designed around a centralized inventory source of truth and concurrency-safe allocation.
 
-The scripts create the DynamoDB tables, SNS topic, SQS queue and EventBridge bus/rules used by the application. They are bootstrap utilities for local integration testing, not production infrastructure-as-code.
+Important considerations for further development include:
 
-## API contract
+- Idempotent request handling.
+- Safe retry handling for asynchronous consumers.
+- Event delivery recovery when database transactions succeed but event publishing fails.
+- Dead-letter queues and failure monitoring.
+- Least-privilege IAM policies.
+- Transactional outbox implementation for reliable event publication.
 
-- `GET /health` — health response.
-- `GET /dashboard` — inventory, recent requests and aggregate metrics.
-- `GET /inventory` — inventory categories and available quantities.
-- `GET /requests` — recent allocation requests.
-- `POST /requests` — submit a request. Optional `Idempotency-Key` header prevents duplicate request creation.
+## Project Scope
 
-Example body:
+FrostGrid focuses on inventory visibility, allocation requests, shared inventory coordination and allocation notifications.
 
-```json
-{
-  "centre_id": "PUNE-01",
-  "resource_type": "blankets",
-  "requested_quantity": 120,
-  "priority": "urgent"
-}
-```
+It is not intended to be a complete relief logistics platform. Volunteer management, delivery routing and physical distribution management are outside the current scope.
 
-## Allocation behavior
+**Project status:** Application implementation and local integration are under development. Full AWS deployment and infrastructure automation are separate implementation stages.
 
-Inventory is shared across centres. A conditional DynamoDB transaction updates reserved stock and creates the request record atomically. A request can be fully allocated, partially allocated or pending. Unfulfilled quantities remain recorded; this version does not automatically reallocate them later. Priority is stored as request metadata and is not a scheduling algorithm.
+---
 
-## Important reliability boundary
-
-The inventory/request transaction and EventBridge `PutEvents` call are separate operations. The service records a `PENDING_RETRY` hint in its in-memory response if event publication fails, but a durable outbox/reconciliation mechanism is not implemented in this version. Do not describe event delivery as guaranteed until that is added and tested. Likewise, the LocalStack bootstrap creates the service resources but does not package/deploy Lambda functions or configure API Gateway integrations; those are infrastructure/deployment tasks.
-
-## CI compatibility notes
-
-The project retains conventional paths and commands useful to your existing workflows:
-
-- `backend/requirements.txt`
-- `backend/tests/`
-- `backend/app/`, `backend/central_lambda/`, `backend/background_lambda/`, `backend/scripts/`
-- `frontend/package.json`, `frontend/package-lock.json`, `npm ci`, `npm run build`
-
-The frontend build is dependency-free and emits `frontend/dist/`. You can build the Dockerfiles and Compose configuration yourself around these paths.
+**FrostGrid — Coordinating resources when availability matters.**
