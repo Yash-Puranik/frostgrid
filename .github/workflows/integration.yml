@@ -34,7 +34,18 @@ jobs:
               env:
                 LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
               run: bash start_localstack.sh
+            
+            - name: Verify LocalStack Container
+              run: |
+                echo "Docker container status:"
+                docker ps -a
 
+                echo "LocalStack container logs:"
+                docker logs --tail 150 frostgrid-localstack
+
+                echo "LocalStack health:"
+                curl -v http://localhost:4566/_localstack/health
+            
             - name: Install Dependencies
               run: |
                   python -m pip install --upgrade pip
