@@ -13,7 +13,7 @@ if [[ -z "${LOCALSTACK_AUTH_TOKEN:-}" ]]; then
     exit 1
 fi
 
-docker run -d \ 
+docker run -d \
     --name frostgrid-localstack \
     -p "${LOCALSTACK_PORT}:4566" \
     -e SERVICES=dynamodb,sns,sqs,events,lambda,apigateway,iam,logs \
