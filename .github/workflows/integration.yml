@@ -1,0 +1,71 @@
+name: Integration Tests for FrostGrid
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+    contents: read
+
+env:
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_REGION: us-east-1
+    AWS_ENDPOINT_URL: http://localhost:4566
+
+jobs:
+    integration-tests:
+        name: Provision and Test on LocalStack
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@v4
+              
+            -  name: Setup Python
+               uses: actions/setup-python@v4
+               with:
+                   python-version: 3.11
+            
+            - name: Start LocalStack
+              working-directory: backend
+              env:
+                LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
+              run: bash start_localstack.sh
+
+            - name: Install Dependencies
+              run: |
+                  python -m pip install --upgrade pip
+                  pip install -r backend/requirements.txt
+
+            - name: Provision FrostGrid Infrastructure
+              working-directory: backend
+              run: python scripts/provision_localstack.py
+
+            - name: Start Seed Inventory
+              working-directory: backend
+              run: python scripts/seed_inventory.py
+
+            - name: Run Integration Tests
+              working-directory: backend
+              run: python -m pytest tests/ -v
+
+            - name: Wait for LocalStack
+              run: |
+                for i in {1..60}; do
+                  if curl -fsS http://localhost:4566/_localstack/health > /dev/null; then
+                    echo "LocalStack is ready."
+                    exit 0
+                  fi
+                  sleep 2
+                done
+
+                echo "LocalStack failed to become ready."
+                docker logs frostgrid-localstack
+                exit 1
+
+            - name: Stop LocalStack
+              if: always()
+              run: docker rm -f frostgrid-localstack || true

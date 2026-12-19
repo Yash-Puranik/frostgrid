@@ -43,38 +43,117 @@ class FrostGridRepository:
             raise NotFoundError("Request not found.")
         return item
 
+    
     def create_request(self, request_id, details, allocation):
-        existing = self.requests.get_item(Key={"request_id": request_id}).get("Item")
+        existing = self.requests.get_item(
+            Key={"request_id": request_id}
+        ).get("Item")
+
         if existing:
             return existing
+
         for _ in range(5):
             item = self.get_inventory_item(details["resource_type"])
+
             total = int(item["total_quantity"])
             reserved = int(item["reserved_quantity"])
             available = total - reserved
+
             allocated = min(available, details["requested_quantity"])
             remaining = details["requested_quantity"] - allocated
-            status = "ALLOCATED" if remaining == 0 else ("PARTIALLY_ALLOCATED" if allocated else "PENDING")
+
+            status = (
+                "ALLOCATED" if remaining == 0
+                else "PARTIALLY_ALLOCATED" if allocated
+                else "PENDING"
+            )
+
             now = _now()
-            record = {"request_id": request_id, **details, "allocated_quantity": allocated,
-                      "remaining_quantity": remaining, "status": status,
-                      "background_processing_status": "QUEUED", "created_at": now, "updated_at": now}
+
+            record = {
+                "request_id": request_id,
+                **details,
+                "allocated_quantity": allocated,
+                "remaining_quantity": remaining,
+                "status": status,
+                "background_processing_status": "QUEUED",
+                "created_at": now,
+                "updated_at": now
+            }
+            client = self.db.meta.client
+
+            print("DEBUG INVENTORY TABLE:", self.inventory.name)
+            print("DEBUG REQUEST TABLE:", self.requests.name)
+            print("DEBUG RESOURCE TYPE:", repr(details["resource_type"]))
+            print("DEBUG INVENTORY KEY:", {
+                "resource_type": {"S": details["resource_type"]}
+            })
+            print("DEBUG DYNAMODB ENDPOINT:", client.meta.endpoint_url)
+
+            print(
+                "DEBUG INVENTORY SCHEMA:",
+                client.describe_table(
+                    TableName=self.inventory.name
+                )["Table"]["KeySchema"]
+            )
             try:
-                self.db.meta.client.transact_write_items(TransactItems=[
-                    {"Update": {"TableName": self.inventory.name,
-                     "Key": {"resource_type": {"S": details["resource_type"]}},
-                     "UpdateExpression": "SET reserved_quantity = :next, updated_at = :now",
-                     "ConditionExpression": "total_quantity = :total AND reserved_quantity = :reserved",
-                     "ExpressionAttributeValues": {":next": {"N": str(reserved + allocated)},
-                         ":total": {"N": str(total)}, ":reserved": {"N": str(reserved)}, ":now": {"S": now}}}},
-                    {"Put": {"TableName": self.requests.name, "Item": _to_attribute_map(record),
-                     "ConditionExpression": "attribute_not_exists(request_id)"}}
-                ])
+                self.db.meta.client.transact_write_items(
+                    TransactItems=[
+                        {
+                            "Update": {
+                                "TableName": self.inventory.name,
+                                "Key": {
+                                    "resource_type": {
+                                        "S": details["resource_type"]
+                                    }
+                                },
+                                "UpdateExpression": (
+                                    "SET reserved_quantity = :next, updated_at = :now"
+                                ),
+                                "ConditionExpression": (
+                                    "total_quantity = :total "
+                                    "AND reserved_quantity = :reserved"
+                                ),
+                                "ExpressionAttributeValues": {
+                                    ":next": {"N": str(reserved + allocated)},
+                                    ":total": {"N": str(total)},
+                                    ":reserved": {"N": str(reserved)},
+                                    ":now": {"S": now}
+                                }
+                            }
+                        },
+                        {
+                            "Put": {
+                                "TableName": self.requests.name,
+                                "Item": _to_attribute_map(record),
+                                "ConditionExpression": "attribute_not_exists(request_id)"
+                            }
+                        }
+                    ]
+                )
                 return record
-            except self.db.meta.client.exceptions.TransactionCanceledException:
-                existing = self.requests.get_item(Key={"request_id": request_id}).get("Item")
+
+            except self.db.meta.client.exceptions.TransactionCanceledException as exc:
+                reasons = exc.response.get("CancellationReasons", [])
+                print("TRANSACTION CANCELLATION DETAILS:", reasons)
+
+                existing = self.requests.get_item(
+                    Key={"request_id": request_id}
+                ).get("Item")
+
                 if existing:
                     return existing
+
+                
+                if any(r.get("Code") == "ValidationError" for r in reasons):
+                    raise
+
+                if not any(
+                    r.get("Code") in ("ConditionalCheckFailed", "TransactionConflict")
+                    for r in reasons
+                ):
+                    raise
+
         raise ConflictError("Inventory changed repeatedly. Please retry this request.")
 
     def mark_processed(self, request_id):
