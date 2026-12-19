@@ -46,6 +46,11 @@ jobs:
                 echo "LocalStack health:"
                 curl -v http://localhost:4566/_localstack/health
             
+            - name: Verify DynamoDB
+              run: |
+                aws --endpoint-url=http://127.0.0.1:4566 \
+                  dynamodb list-tables
+
             - name: Install Dependencies
               run: |
                   python -m pip install --upgrade pip
