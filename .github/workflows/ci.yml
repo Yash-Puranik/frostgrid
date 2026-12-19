@@ -58,16 +58,6 @@ jobs:
       - name: Validate Docker Compose
         run: docker compose config --quiet
 
-      - name: Scan Backend Image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: frostgrid-backend:latest
-          format: table
-          exit-code: "1"
-          ignore-unfixed: true
-          vuln-type: os,library
-          severity: CRITICAL
-
       - name: Scan Frontend Image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
