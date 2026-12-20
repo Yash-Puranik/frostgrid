@@ -35,16 +35,29 @@ jobs:
                 LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
               run: bash start_localstack.sh
             
-            - name: Verify LocalStack Container
+            
+            - name: Verify LocalStack Startup
               run: |
-                echo "Docker container status:"
+                echo "Waiting 30 seconds for LocalStack..."
+                sleep 30
+
+                echo "===== CONTAINER STATUS ====="
                 docker ps -a
 
-                echo "LocalStack container logs:"
-                docker logs --tail 150 frostgrid-localstack
+                echo "===== CONTAINER INSPECT ====="
+                docker inspect frostgrid-localstack \
+                  --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}} RestartCount={{.RestartCount}} OOMKilled={{.State.OOMKilled}}'
 
-                echo "LocalStack health:"
-                curl -v http://localhost:4566/_localstack/health
+                echo "===== HEALTH DETAILS ====="
+                docker inspect frostgrid-localstack \
+                  --format='{{json .State.Health}}'
+
+                echo "===== LOCALSTACK LOGS ====="
+                docker logs --timestamps frostgrid-localstack 2>&1
+
+                echo "===== HEALTH ENDPOINT ====="
+                curl -4 -v http://127.0.0.1:4566/_localstack/health || true
+
             
             - name: Verify DynamoDB
               run: |
@@ -68,7 +81,7 @@ jobs:
               working-directory: backend
               run: python -m pytest tests/ -v
 
-            - name: Wait for LocalStack
+            - name: Health Check LocalStack
               run: |
                 for i in {1..60}; do
                   if curl -fsS http://localhost:4566/_localstack/health > /dev/null; then
