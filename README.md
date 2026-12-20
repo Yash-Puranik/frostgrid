@@ -188,6 +188,22 @@ It is not intended to be a complete relief logistics platform. Volunteer managem
 
 **Project status:** Application implementation and local integration are under development. Full AWS deployment and infrastructure automation are separate implementation stages.
 
+## Credits
+
+**Project Creator & Primary Developer — Yash Puranik**
+
+Responsible for the project concept, architecture design and decisions, technical direction, implementation, AWS service integration, testing, and overall development of FrostGrid.
+
+**AI Assistance — ChatGPT by OpenAI**
+
+Used as a supporting tool for architectural discussions, AWS concept explanations, technical research, debugging assistance, implementation guidance, and documentation preparation. All architectural decisions, code integration, testing, and final project decisions were reviewed and handled by the project developer.
+
+**Technologies & Tools**
+
+FrostGrid is built using open-source technologies and AWS-compatible services, including LocalStack, Docker, Python, AWS Lambda, Amazon DynamoDB, API Gateway, EventBridge, SNS, SQS, and GitHub Actions.
+
+All respective technologies, frameworks, and services belong to their respective owners.
+
 ---
 
 **FrostGrid — Coordinating resources when availability matters.**
